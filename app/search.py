@@ -1,5 +1,6 @@
 from app.domain.contracts import DEMOS
 from app.domain.engine import evaluate
+from app.domain.restoration import restore, restoration_query
 from app.errors import BusinessError, Missing
 from app.jsoncodec import dump, object_value
 from app.policies import get
@@ -13,6 +14,20 @@ def context_for(actor, current, query):
     if "minute" in query:
         context["minute"] = query["minute"]
     return context
+
+
+def execute_restoration(query, rows):
+    query = object_value(query, "query")
+    if sum(len(str(key)) for key in query) > 1500 or len(dump(query).encode("utf-8")) > 16000:
+        raise BusinessError("Query exceeds its size limit")
+    try:
+        result = object_value(restore(query, rows), "result")
+        if not isinstance(result.get("items"), list):
+            raise BusinessError("Invalid restoration result")
+        dump(result)
+    except (ValueError, TypeError, KeyError, OverflowError) as error:
+        raise BusinessError(str(error)[:300]) from error
+    return result
 
 
 def execute(query, rows, policy, context):
@@ -37,6 +52,11 @@ def live_search(db, query, actor):
     if current is None:
         raise Missing("Publish a catalog before searching")
     rows = checked_snapshot(db, current)
+    # 汛痕复原走历史 as-of 口径：整份结果固定在同一个发布代次快照上。
+    if restoration_query(query) is not None:
+        result = execute_restoration(query, [body for _, _, body in rows])
+        return {**result, "generation": current["generation"],
+                "snapshot": current["checksum"]}
     policy = get(db, current["revision"])
     context = context_for(actor, current, query)
     label = query.get("text", "") or ""

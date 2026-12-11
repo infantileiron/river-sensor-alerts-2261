@@ -73,6 +73,21 @@ class HttpTests(CatalogCase):
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
 
+    def test_restoration_endpoint_returns_asof_flood_mark(self):
+        body = {"query": {"purpose": "汛痕复原", "reach": "bend", "minute": 401}}
+        status, _, result = self.request("POST", "/v1/restorations", VIEW_TOKEN, body)
+        self.assertEqual(status, 200)
+        self.assertEqual(result["reported_peak_mm"], 3140)
+        self.assertEqual(result["evidenced_stations"], 1)
+        self.assertEqual(result["line_height_mm"], 3140)
+        # 未带 viewer 凭据被拒。
+        self.assertEqual(self.request("POST", "/v1/restorations", None, body)[0], 401)
+        # 用途不符走结构化错误。
+        status, _, error = self.request(
+            "POST", "/v1/restorations", VIEW_TOKEN, {"query": {"reach": "bend", "minute": 401}})
+        self.assertEqual(status, 400)
+        self.assertIn("error", error)
+
 
 class CliTests(CatalogCase):
     def run_cli(self, *args, input_json=None):
@@ -97,3 +112,13 @@ class CliTests(CatalogCase):
         denied = self.run_cli("--role", "viewer", "audit")
         self.assertEqual(denied.returncode, 2)
         self.assertIn("error", json.loads(denied.stderr))
+
+    def test_cli_restore_returns_flood_mark(self):
+        self.seed()
+        query = {"purpose": "汛痕复原", "reach": "bend", "minute": 401}
+        result = self.run_cli("--role", "viewer", "--actor", VIEWER.name, "restore", "-", input_json=query)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["reported_peak_mm"], 3140)
+        self.assertEqual(report["line_height_mm"], 3140)
+        self.assertIn("line_reason", report)

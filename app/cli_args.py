@@ -20,6 +20,8 @@ def parser():
     search = commands.add_parser("search", help="Run a query from JSON")
     search.add_argument("input")
     search.add_argument("--observe", action="store_true")
+    restore = commands.add_parser("restore", help="Restore flood marks for a reach and observed minute")
+    restore.add_argument("input")
     preview = commands.add_parser("preview", help="Preview a staged policy on a draft snapshot")
     preview.add_argument("input")
     for name in ("ingest", "stage", "publish", "rollback", "operate"):

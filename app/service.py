@@ -51,6 +51,16 @@ class CatalogService:
                 result["impression_id"] = feedback.expose(db, actor.name, result["generation"], result)
             return result
 
+    def restore(self, actor, query):
+        actor.require("search")
+        from app.domain.restoration import PURPOSE, restoration_query
+        from app.jsoncodec import object_value
+        query = object_value(query, "query")
+        if restoration_query(query) is None:
+            raise BusinessError(f"用途须为「{PURPOSE}」，并提供河段与观测分钟")
+        with self.store.transaction() as db:
+            return live_search(db, query, actor)
+
     def preview(self, actor, payload):
         actor.require("preview")
         with self.store.transaction() as db:

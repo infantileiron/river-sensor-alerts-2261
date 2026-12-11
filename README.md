@@ -15,6 +15,7 @@ python3 -m app seed
 python3 -m app demo
 python3 -m app --actor demo-viewer --role viewer search examples/query.json
 python3 -m app --actor demo-viewer --role viewer search examples/dirty-query.json
+python3 -m app --actor demo-viewer --role viewer restore examples/restoration-query.json
 python3 -m app operate examples/operation.json --key sample-operation
 python3 -m app --actor demo-viewer --role viewer search examples/after-query.json
 python3 -m app deltas --limit 4
@@ -23,6 +24,20 @@ python3 -m unittest
 
 正常样例首条结果为 `RA-101`。异常样例命令报告结构化输入错误。
 可在已配置 pytest 的测试环境中运行 `pytest -q`。
+
+## 汛痕复原
+
+`restore`（HTTP `POST /v1/restorations`）面向历史观测分钟做 as-of 复原，与日常水情检索并列。
+请求在「用途」一栏写 `汛痕复原`，并选定河段（`reach`）和观测分钟（`minute`）。复原只认观测于该分钟、
+已公开且至今仍有效（未撤回）的原报，换表不影响当年底稿。结果含：
+
+- `reported_peak_mm` 原报峰值（毫米，含存疑孤证）
+- `evidenced_stations` 有据站数（每站计一次）
+- `line_height_mm` 展线高度（只取已核清原报；存疑的「浪尖待核」孤证不刻墙，仅在 `doubtful_peak_mm` 注明）
+- `line_reason` 落笔理由
+
+整份结果固定在同一发布代次快照上；撤回以墓碑生效，晚到旧记录与换表单重试都不会让被撤回公告复活。
+
 
 ## 业务流程
 
@@ -69,6 +84,7 @@ app/                  Python 应用入口、命令和 HTTP 服务
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
     engine.py       在线检索、推荐或答案选择
+    restoration.py  汛痕复原的历史 as-of 查询与展线取舍
     workflow.py     业务变更校验及生成记录变更
     freshness.py     查询和写入共用的业务规则
 tests/               unittest 业务规则、并发、发布与端到端测试

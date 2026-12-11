@@ -61,6 +61,8 @@ def dispatch_get(service, actor, path, query):
 def dispatch_post(service, actor, path, payload, key):
     if path == "/v1/search":
         return service.search(actor, payload.get("query"), payload.get("observe", False))
+    if path == "/v1/restorations":
+        return service.restore(actor, payload.get("query"))
     if path == "/v1/preview":
         return service.preview(actor, payload)
     if path == "/v1/feedback":

@@ -117,6 +117,33 @@
         "tests/test_domain.py::RiverTests.test_source_confidence_floor_counts_physical_age",
         "tests/test_domain.py::RiverTests.test_malformed_query_rejected"
       ]
+    },
+    {
+      "name": "汛痕复原与历史快照",
+      "paths": [
+        "app/domain/restoration.py",
+        "app/search.py",
+        "app/service.py",
+        "app/protocol.py",
+        "app/cli.py",
+        "app/cli_args.py"
+      ],
+      "tests": [
+        "tests/test_restoration.py::RestorationDomainTests.test_domain_reports_peak_evidence_and_conservative_line",
+        "tests/test_restoration.py::RestorationDomainTests.test_verified_peak_lets_the_line_hold_the_flood_crest",
+        "tests/test_restoration.py::RestorationDomainTests.test_title_annotation_alone_marks_a_pending_alert",
+        "tests/test_restoration.py::RestorationDomainTests.test_private_and_other_minute_alerts_are_not_evidence",
+        "tests/test_restoration.py::RestorationDomainTests.test_empty_evidence_uses_null_height_not_a_zero_line",
+        "tests/test_restoration.py::RestorationDomainTests.test_malformed_restoration_query_rejected",
+        "tests/test_restoration.py::RestorationServiceTests.test_full_scenario_peak_withdrawal_and_resurrection_guard",
+        "tests/test_restoration.py::RestorationServiceTests.test_sensor_replacement_keeps_the_historical_draft_intact",
+        "tests/test_restoration.py::RestorationServiceTests.test_replayed_replacement_retry_does_not_change_restoration",
+        "tests/test_restoration.py::RestorationServiceTests.test_wrong_purpose_is_structurally_rejected",
+        "tests/test_restoration.py::RestorationServiceTests.test_concurrent_restorations_finish_under_300ms_and_share_snapshot_semantics",
+        "tests/test_restoration.py::RestorationServiceTests.test_concurrent_queries_see_one_full_snapshot_around_withdrawal",
+        "tests/test_entry_points.py::HttpTests.test_restoration_endpoint_returns_asof_flood_mark",
+        "tests/test_entry_points.py::CliTests.test_cli_restore_returns_flood_mark"
+      ]
     }
   ],
   "pitfalls": [
@@ -155,6 +182,10 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "把未核清的船浪孤证当作洪峰刻进展线，或让撤回公告被晚到旧记录/换表重试带回",
+      "test": "tests/test_restoration.py::RestorationServiceTests.test_full_scenario_peak_withdrawal_and_resurrection_guard"
     }
   ]
 }
